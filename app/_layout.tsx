@@ -1,24 +1,48 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { Stack } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import 'react-native-reanimated';
+import { Slot, Redirect, useSegments } from "expo-router";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { View, ActivityIndicator } from "react-native";
+import "../global.css";
 
-import { useColorScheme } from '@/hooks/use-color-scheme';
+function AuthGate() {
+  const { user } = useAuth();
+  const segments = useSegments();
 
-export const unstable_settings = {
-  anchor: '(tabs)',
-};
+  // 🔄 Still loading AsyncStorage
+  if (user === undefined) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          minHeight: "100vh",
+          justifyContent: "center",
+          alignItems: "center",
+          backgroundColor: "#020617",
+        }}
+      >
+        <ActivityIndicator color="#6366f1" />
+      </View>
+    );
+  }
+
+  const inTabs = segments[0] === "(tabs)";
+
+  if (!user && inTabs) {
+    return <Redirect href="/login" />;
+  }
+
+  if (user && !inTabs) {
+    return <Redirect href="/(tabs)" />;
+  }
+
+  return <Slot />;
+}
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
-
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <Stack>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
-      </Stack>
-      <StatusBar style="auto" />
-    </ThemeProvider>
+    <AuthProvider>
+      <View style={{ flex: 1, minHeight: "100vh", backgroundColor: "#020617" }}>
+        <AuthGate />
+      </View>
+    </AuthProvider>
   );
 }
