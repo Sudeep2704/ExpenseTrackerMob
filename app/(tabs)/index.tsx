@@ -1,98 +1,147 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import { View, Text, FlatList, StyleSheet } from "react-native";
+import { useExpenses } from "@/hooks/useExpense";
+import ExpenseItem from "@/blocks/ExpenseItem";
+import ExpenseChart from "@/blocks/ExpenseChart";
+import { COLORS } from "@/constants/color";
 
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+export default function Dashboard() {
+  const { expenses } = useExpenses();
 
-export default function HomeScreen() {
+  const income = expenses
+    .filter(e => e.type === "income")
+    .reduce((s, e) => s + Number(e.amount), 0);
+
+  const expense = expenses
+    .filter(e => e.type === "expense")
+    .reduce((s, e) => s + Number(e.amount), 0);
+
+  const savings = income - expense;
+
+  // Chart aggregation
+  const categoryMap: Record<string, number> = {};
+  expenses
+    .filter(e => e.type === "expense")
+    .forEach(e => {
+      categoryMap[e.category] =
+        (categoryMap[e.category] || 0) + Number(e.amount);
+    });
+
+  const chartData = Object.entries(categoryMap)
+    .filter(([_, value]) => value > 0)
+    .map(([key, value], index) => ({
+      name: key,
+      population: value,
+      color: COLORS[index % COLORS.length],
+      legendFontColor: "#cbd5f5",
+      legendFontSize: 12,
+    }));
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+    <FlatList
+      data={[...expenses].reverse()}
+      keyExtractor={(item) => item.id}
+      renderItem={({ item }) => <ExpenseItem item={item} />}
+      ListHeaderComponent={
+        <>
+          <Text style={styles.header}>Overview</Text>
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+          {/* Summary Cards */}
+          <View style={styles.summaryRow}>
+            <View style={styles.card}>
+              <Text style={styles.label}>Income</Text>
+              <Text style={styles.income}>₹{income}</Text>
+            </View>
+
+            <View style={styles.card}>
+              <Text style={styles.label}>Expense</Text>
+              <Text style={styles.expense}>₹{expense}</Text>
+            </View>
+
+            <View style={styles.card}>
+              <Text style={styles.label}>Savings</Text>
+              <Text style={styles.savings}>₹{savings}</Text>
+            </View>
+          </View>
+
+          {/* Chart */}
+          <View style={styles.chartCard}>
+            <Text style={styles.sectionTitle}>Spending Analysis</Text>
+            {chartData.length === 0 ? (
+              <Text style={styles.empty}>No expense data yet</Text>
+            ) : (
+              <ExpenseChart data={chartData} />
+            )}
+          </View>
+
+          <Text style={styles.sectionTitle}>Recent Transactions</Text>
+        </>
+      }
+      contentContainerStyle={styles.container}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  container: {
+    backgroundColor: "#020617",
+    padding: 16,
+    paddingBottom: 40,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  header: {
+    color: "#fff",
+    fontSize: 28,
+    fontWeight: "700",
+    marginBottom: 16,
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  summaryRow: {
+    flexDirection: "row",
+    gap: 12,
+    marginBottom: 20,
+  },
+  card: {
+    flex: 1,
+    backgroundColor: "#0f172a",
+    borderRadius: 18,
+    padding: 14,
+  },
+  label: {
+    color: "#94a3b8",
+    fontSize: 13,
+  },
+  income: {
+    color: "#22c55e",
+    fontSize: 20,
+    fontWeight: "700",
+    marginTop: 6,
+  },
+  expense: {
+    color: "#ef4444",
+    fontSize: 20,
+    fontWeight: "700",
+    marginTop: 6,
+  },
+  savings: {
+    color: "#6366f1",
+    fontSize: 20,
+    fontWeight: "700",
+    marginTop: 6,
+  },
+  chartCard: {
+    backgroundColor: "#0f172a",
+    borderRadius: 20,
+    paddingVertical: 16,
+    paddingHorizontal: 10,
+    marginBottom: 24,
+  },
+  sectionTitle: {
+    color: "#e5e7eb",
+    fontSize: 18,
+    fontWeight: "600",
+    marginBottom: 10,
+  },
+  empty: {
+    color: "#64748b",
+    textAlign: "center",
+    marginVertical: 20,
   },
 });
