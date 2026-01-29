@@ -1,112 +1,203 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  ScrollView,
+  FlatList,
+} from "react-native";
+import { useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import { useExpenses } from "@/hooks/useExpense";
+import CategoryPicker from "@/blocks/CategoryPicker";
+import { Category } from "@/constants/categories";
 
-import { Collapsible } from '@/components/ui/collapsible';
-import { ExternalLink } from '@/components/external-link';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Fonts } from '@/constants/theme';
+export default function AddExpense() {
+  const { expenses, addExpense, deleteExpense } = useExpenses();
 
-export default function TabTwoScreen() {
+  const [amount, setAmount] = useState("");
+  const [type, setType] = useState<"income" | "expense">("expense");
+  const [category, setCategory] = useState<Category | null>(null);
+
+  const save = async () => {
+    if (!amount || !category) return;
+
+    await addExpense({
+      id: Date.now().toString(),
+      amount: Number(amount),
+      category: category.name,
+      type,
+      date: new Date().toISOString(),
+    });
+
+    setAmount("");
+    setCategory(null);
+  };
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#D0D0D0', dark: '#353636' }}
-      headerImage={
-        <IconSymbol
-          size={310}
-          color="#808080"
-          name="chevron.left.forwardslash.chevron.right"
-          style={styles.headerImage}
+    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+      <Text style={styles.header}>New Transaction</Text>
+
+      {/* Amount */}
+      <TextInput
+        placeholder="Amount"
+        placeholderTextColor="#64748b"
+        keyboardType="numeric"
+        value={amount}
+        onChangeText={setAmount}
+        style={styles.input}
+      />
+
+      {/* Category */}
+      <CategoryPicker selected={category} onSelect={setCategory} />
+
+      {/* Type Switch */}
+      <View style={styles.row}>
+        <TouchableOpacity
+          style={[styles.typeBtn, type === "expense" && styles.expense]}
+          onPress={() => setType("expense")}
+        >
+          <Text style={styles.text}>Expense</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.typeBtn, type === "income" && styles.income]}
+          onPress={() => setType("income")}
+        >
+          <Text style={styles.text}>Income</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Save */}
+      <TouchableOpacity style={styles.save} onPress={save}>
+        <Text style={styles.saveText}>Add Transaction</Text>
+      </TouchableOpacity>
+
+      {/* Transactions List */}
+      <Text style={styles.subHeader}>All Transactions</Text>
+
+      {expenses.length === 0 ? (
+        <Text style={styles.empty}>No transactions yet</Text>
+      ) : (
+        <FlatList
+          data={[...expenses].reverse()}
+          keyExtractor={(item) => item.id}
+          scrollEnabled={false}
+          renderItem={({ item }) => (
+            <View style={styles.card}>
+              <View>
+                <Text style={styles.category}>{item.category}</Text>
+                <Text style={styles.typeLabel}>{item.type}</Text>
+              </View>
+
+              <View style={styles.right}>
+                <Text
+                  style={[
+                    styles.amountText,
+                    { color: item.type === "expense" ? "#ef4444" : "#22c55e" },
+                  ]}
+                >
+                  ₹{item.amount}
+                </Text>
+
+                <TouchableOpacity
+                  onPress={() => deleteExpense(item.id)}
+                >
+                  <Ionicons name="trash" size={20} color="#94a3b8" />
+                </TouchableOpacity>
+              </View>
+            </View>
+          )}
         />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText
-          type="title"
-          style={{
-            fontFamily: Fonts.rounded,
-          }}>
-          Explore
-        </ThemedText>
-      </ThemedView>
-      <ThemedText>This app includes example code to help you get started.</ThemedText>
-      <Collapsible title="File-based routing">
-        <ThemedText>
-          This app has two screens:{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/explore.tsx</ThemedText>
-        </ThemedText>
-        <ThemedText>
-          The layout file in <ThemedText type="defaultSemiBold">app/(tabs)/_layout.tsx</ThemedText>{' '}
-          sets up the tab navigator.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/router/introduction">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Android, iOS, and web support">
-        <ThemedText>
-          You can open this project on Android, iOS, and the web. To open the web version, press{' '}
-          <ThemedText type="defaultSemiBold">w</ThemedText> in the terminal running this project.
-        </ThemedText>
-      </Collapsible>
-      <Collapsible title="Images">
-        <ThemedText>
-          For static images, you can use the <ThemedText type="defaultSemiBold">@2x</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">@3x</ThemedText> suffixes to provide files for
-          different screen densities
-        </ThemedText>
-        <Image
-          source={require('@/assets/images/react-logo.png')}
-          style={{ width: 100, height: 100, alignSelf: 'center' }}
-        />
-        <ExternalLink href="https://reactnative.dev/docs/images">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Light and dark mode components">
-        <ThemedText>
-          This template has light and dark mode support. The{' '}
-          <ThemedText type="defaultSemiBold">useColorScheme()</ThemedText> hook lets you inspect
-          what the user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Animations">
-        <ThemedText>
-          This template includes an example of an animated component. The{' '}
-          <ThemedText type="defaultSemiBold">components/HelloWave.tsx</ThemedText> component uses
-          the powerful{' '}
-          <ThemedText type="defaultSemiBold" style={{ fontFamily: Fonts.mono }}>
-            react-native-reanimated
-          </ThemedText>{' '}
-          library to create a waving hand animation.
-        </ThemedText>
-        {Platform.select({
-          ios: (
-            <ThemedText>
-              The <ThemedText type="defaultSemiBold">components/ParallaxScrollView.tsx</ThemedText>{' '}
-              component provides a parallax effect for the header image.
-            </ThemedText>
-          ),
-        })}
-      </Collapsible>
-    </ParallaxScrollView>
+      )}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  headerImage: {
-    color: '#808080',
-    bottom: -90,
-    left: -35,
-    position: 'absolute',
+  container: {
+    flex: 1,
+    backgroundColor: "#020617",
+    padding: 20,
   },
-  titleContainer: {
-    flexDirection: 'row',
-    gap: 8,
+  header: {
+    color: "#fff",
+    fontSize: 26,
+    fontWeight: "700",
+    marginBottom: 16,
+  },
+  subHeader: {
+    color: "#e5e7eb",
+    fontSize: 18,
+    fontWeight: "600",
+    marginTop: 24,
+    marginBottom: 10,
+  },
+  input: {
+    backgroundColor: "#0f172a",
+    color: "#fff",
+    padding: 16,
+    borderRadius: 14,
+    marginBottom: 16,
+    fontSize: 16,
+  },
+  row: {
+    flexDirection: "row",
+    gap: 12,
+    marginVertical: 20,
+  },
+  typeBtn: {
+    flex: 1,
+    padding: 14,
+    borderRadius: 14,
+    alignItems: "center",
+    backgroundColor: "#1e293b",
+  },
+  expense: { backgroundColor: "#ef4444" },
+  income: { backgroundColor: "#22c55e" },
+  text: { color: "#fff", fontWeight: "600" },
+  save: {
+    backgroundColor: "#6366f1",
+    padding: 18,
+    borderRadius: 16,
+    alignItems: "center",
+  },
+  saveText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+  empty: {
+    color: "#64748b",
+    textAlign: "center",
+    marginTop: 20,
+  },
+  card: {
+    backgroundColor: "#0f172a",
+    borderRadius: 14,
+    padding: 14,
+    marginVertical: 6,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  category: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  typeLabel: {
+    color: "#94a3b8",
+    fontSize: 12,
+    marginTop: 2,
+  },
+  right: {
+    alignItems: "flex-end",
+    gap: 6,
+  },
+  amountText: {
+    fontSize: 16,
+    fontWeight: "700",
   },
 });
